@@ -30,6 +30,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html src styles config _site/
+          mkdir _site/assets && cp assets/og.png _site/assets/
           touch _site/.nojekyll
 
       - uses: actions/configure-pages@v5

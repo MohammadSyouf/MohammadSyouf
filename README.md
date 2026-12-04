@@ -6,6 +6,8 @@
 
 *Where computation meets flight navigation.*
 
+<sub><code>SILICON</code> &nbsp;·&nbsp; <code>NAVIGATION</code> &nbsp;·&nbsp; <a href="https://mohammadsyouf.github.io/MohammadSyouf/"><code>SKY →</code></a></sub>
+
 <br>
 
 <a href="https://mohammadsyouf.github.io/MohammadSyouf/"><img src="assets/preview.webp" width="760" alt="Time-lapse recording of the artwork: binary characters forming logic gates, a microprocessor, data streams, a compass and a UAV"></a>
