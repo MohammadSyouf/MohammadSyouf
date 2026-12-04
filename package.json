@@ -1,0 +1,12 @@
+{
+  "name": "from-silicon-to-sky",
+  "version": "1.0.0",
+  "description": "A real-time generative binary-typography artwork: silicon to flight navigation.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "serve": "npx --yes http-server -p 8000 -c-1 ."
+  },
+  "license": "UNLICENSED"
+}

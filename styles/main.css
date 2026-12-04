@@ -1,0 +1,118 @@
+:root {
+  --bg: #030405;
+  --ink: #dfe5ea;
+  --dim: #7d878f;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --pad: clamp(14px, 2.6vw, 34px);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  font-family: var(--mono);
+  -webkit-font-smoothing: antialiased;
+}
+
+canvas#art {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  touch-action: none;
+}
+
+.title {
+  position: fixed;
+  top: var(--pad);
+  left: var(--pad);
+  pointer-events: none;
+  text-shadow: 0 0 12px var(--bg), 0 0 4px var(--bg);
+}
+
+.title h1 {
+  margin: 0;
+  font-size: clamp(12px, 1.15vw, 16px);
+  font-weight: 600;
+  letter-spacing: 0.34em;
+}
+
+.title p {
+  margin: 0.7em 0 0;
+  font-size: clamp(10px, 0.82vw, 12px);
+  letter-spacing: 0.18em;
+  color: var(--dim);
+}
+
+.stage {
+  position: fixed;
+  left: var(--pad);
+  bottom: var(--pad);
+  font-size: clamp(9px, 0.72vw, 11px);
+  letter-spacing: 0.24em;
+  color: var(--dim);
+  pointer-events: none;
+  text-shadow: 0 0 10px var(--bg);
+}
+
+.controls {
+  position: fixed;
+  right: var(--pad);
+  bottom: calc(var(--pad) - 6px);
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+body.awake .controls,
+.controls:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .controls { opacity: 0.55; }
+}
+
+.controls button {
+  font: inherit;
+  font-size: clamp(9px, 0.7vw, 11px);
+  letter-spacing: 0.18em;
+  color: var(--dim);
+  background: rgba(3, 4, 5, 0.7);
+  border: 1px solid rgba(223, 229, 234, 0.14);
+  padding: 7px 10px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.controls button:hover,
+.controls button:focus-visible {
+  color: var(--ink);
+  border-color: rgba(223, 229, 234, 0.45);
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .controls { flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
+  .controls button { padding: 8px 9px; }
+  .stage { max-width: 40vw; }
+}
+
+body.no-ui .title,
+body.no-ui .stage,
+body.no-ui .controls { display: none; }
+
+.noscript {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0.2em;
+  font-size: 12px;
+}

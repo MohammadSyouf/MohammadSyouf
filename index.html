@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FROM SILICON TO SKY.</title>
+  <meta name="description" content="A real-time generative artwork: thousands of binary characters reorganise from silicon into the geometry of flight.">
+  <meta name="theme-color" content="#030405">
+  <meta property="og:title" content="FROM SILICON TO SKY.">
+  <meta property="og:description" content="Where computation meets flight navigation. A live binary-typography artwork generated in your browser.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="modulepreload" href="src/main.js">
+</head>
+<body>
+  <canvas id="art" role="img" aria-label="Generative artwork: thousands of binary characters, 0 and 1, form a field of moving text, then logic gates and a transistor, a microprocessor, streams of data, a navigation compass, and a UAV in flight, and return to the field, continuously."></canvas>
+
+  <header class="title">
+    <h1>FROM SILICON TO SKY.</h1>
+    <p>Where computation meets flight navigation.</p>
+  </header>
+
+  <div class="stage" id="stage" aria-live="polite"></div>
+  <nav class="controls" id="controls" aria-label="Artwork controls"></nav>
+
+  <noscript>
+    <div class="noscript">This artwork is generated live in the browser and needs JavaScript.</div>
+  </noscript>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
