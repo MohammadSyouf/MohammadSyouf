@@ -9,7 +9,7 @@
 
 import { clamp, ign, hash2 } from './util.js';
 
-export const TINT = { base: 0, cyan: 1, blue: 2, green: 3, amber: 4 };
+export const TINT = { base: 0, cyan: 1, blue: 2, green: 3, amber: 4, rose: 5 };
 export const PULSE = { none: 0, signal: 1, outward: 2, sweep: 3, blink: 4 };
 
 // ----------------------------------------------------------------------------------------

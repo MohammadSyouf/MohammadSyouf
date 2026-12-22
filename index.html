@@ -20,14 +20,17 @@
   <link rel="modulepreload" href="src/main.js">
 </head>
 <body>
-  <canvas id="art" role="img" aria-label="Generative artwork: thousands of binary characters, 0 and 1, form a field of moving text, then logic gates and a transistor, a microprocessor, streams of data, a navigation compass, and a UAV in flight, and return to the field, continuously."></canvas>
+  <canvas id="art" role="img" aria-label="Generative artwork: thousands of binary characters, 0 and 1, form in turn a field of moving text, a silicon crystal, a wafer, a transistor, logic gates, a processor, a neural network, streams of data, satellites fixing a position on Earth, a compass, a flight plan over terrain, and a UAV in flight, then return to the field, continuously."></canvas>
 
   <header class="title">
     <h1>FROM SILICON TO SKY.</h1>
     <p>Where computation meets flight navigation.</p>
   </header>
 
-  <div class="stage" id="stage" aria-live="polite"></div>
+  <div class="progress">
+    <div class="stage" id="stage" aria-live="polite"></div>
+    <nav class="steps" id="steps" aria-label="Stages of the artwork"></nav>
+  </div>
   <nav class="controls" id="controls" aria-label="Artwork controls"></nav>
 
   <noscript>

@@ -1,9 +1,8 @@
-// Stage 2a — digital logic: a small network of gates (AND, XOR, OR, NAND, AND, NOT) whose
-// output drives the gate of a MOSFET drawn in cross-section. Signals travel the wires as
-// packets of bright (green) binary characters.
+// Digital logic: a small network of gates (AND, XOR, OR, NAND, AND, OR, NOT) working out one
+// answer. Signals travel the wires as packets of bright (green) binary characters.
 
 import { TINT, PULSE } from '../shape-generator.js';
-import { gray, linear, roundRect, text } from './draw-kit.js';
+import { gray, linear } from './draw-kit.js';
 
 function gatePath(ctx, type, x, y, w, h) {
   ctx.beginPath();
@@ -38,24 +37,13 @@ function gateIn(g, k) {
 
 export function buildLogic(env) {
   const { W, H, cellW, cellH, portrait } = env;
-  let G;
-  let M;
-  if (!portrait) {
-    G = { x: W * 0.05, y: H * 0.16, w: W * 0.52, h: H * 0.68 };
-    M = { x: W * 0.6, y: H * 0.2, w: W * 0.35, h: H * 0.6 };
-  } else {
-    G = { x: W * 0.04, y: H * 0.08, w: W * 0.92, h: H * 0.44 };
-    M = { x: W * 0.08, y: H * 0.58, w: W * 0.84, h: H * 0.34 };
-  }
-  // MOSFET box with a fixed aspect
-  let mw = Math.min(M.w, M.h * 1.3);
-  let mh = mw / 1.3;
-  const mx = M.x + (M.w - mw) / 2;
-  const my = M.y + (M.h - mh) / 2;
+  const G = portrait
+    ? { x: W * 0.05, y: H * 0.18, w: W * 0.9, h: H * 0.56 }
+    : { x: W * 0.07, y: H * 0.13, w: W * 0.86, h: H * 0.74 };
 
-  const gw = Math.min(G.w * 0.15, G.h * 0.2);
+  const gw = Math.min(G.w * 0.16, G.h * 0.29);
   const gh = gw * 0.78;
-  const colX = [G.x + G.w * 0.1, G.x + G.w * 0.42, G.x + G.w * 0.7];
+  const colX = [G.x + G.w * 0.09, G.x + G.w * 0.36, G.x + G.w * 0.61];
   const gates = [];
   const add = (type, col, fy, w = gw, h = gh) => {
     const g = { type, x: col, y: G.y + fy * G.h - h / 2, w, h };
@@ -68,7 +56,7 @@ export function buildLogic(env) {
   const g3 = add('nand', colX[1], 0.33);
   const g4 = add('and', colX[1], 0.67);
   const g5 = add('or', colX[2], 0.5);
-  const inv = add('not', G.x + G.w * 0.9 - gw * 0.55, 0.5, gw * 0.55, gh * 0.62);
+  const inv = add('not', G.x + G.w * 0.88 - gw * 0.6, 0.5, gw * 0.6, gh * 0.7);
 
   // Orthogonal wires: [from, to, jog index]
   const wires = [];
@@ -94,12 +82,10 @@ export function buildLogic(env) {
       inputs.push([inX, p[1], bits[gi * 2 + k]]);
     }
   });
-  // output -> transistor gate terminal
-  const gateCx = mx + mw * 0.5;
-  const termY = my + mh * 0.06;
+  // the output runs to a lamp at the right
   const out = [inv.x + inv.w + inv.h * 0.22, inv.y + inv.h / 2];
-  if (!portrait) wires.push([out[0], out[1], gateCx, out[1], gateCx, termY]);
-  else wires.push([out[0], out[1], out[0] + cellW * 3, out[1], out[0] + cellW * 3, my - cellH * 3, gateCx, my - cellH * 3, gateCx, termY]);
+  const lamp = [G.x + G.w * 0.98, out[1]];
+  wires.push([out[0], out[1], lamp[0], lamp[1]]);
 
   const lw = cellH * 1.05;
 
@@ -116,7 +102,7 @@ export function buildLogic(env) {
           ctx.stroke();
         }
         gatePath(ctx, g.type, g.x, g.y, g.w, g.h);
-        ctx.fillStyle = linear(ctx, g.x, g.y, g.x + g.w * 0.4, g.y + g.h, [[0, 0.7], [0.55, 0.42], [1, 0.22]]);
+        ctx.fillStyle = linear(ctx, g.x, g.y, g.x + g.w * 0.4, g.y + g.h, [[0, 0.85], [0.5, 0.42], [1, 0.2]]);
         ctx.fill();
         ctx.strokeStyle = gray(0.95);
         ctx.lineWidth = lw;
@@ -129,8 +115,13 @@ export function buildLogic(env) {
           ctx.stroke();
         }
       }
-      // logic levels on the inputs, written in large digits
-      for (const [x, y, s] of inputs) text(ctx, env, s, x, y, cellH * 3.4, 0.9, 'left', 800, cellW);
+      // logic levels on the inputs: a lit terminal is 1, a dim one is 0
+      for (const [x, y, s] of inputs) {
+        ctx.beginPath();
+        ctx.arc(x + cellW * 1.5, y, cellH * 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = gray(s === '1' ? 1 : 0.4);
+        ctx.fill();
+      }
     },
   };
 
@@ -139,7 +130,7 @@ export function buildLogic(env) {
     pulse: PULSE.signal,
     phase: (x, y) => x + y * 0.35,
     draw(ctx) {
-      ctx.strokeStyle = gray(0.62);
+      ctx.strokeStyle = gray(0.8);
       ctx.lineWidth = lw;
       ctx.lineJoin = 'miter';
       for (const w of wires) {
@@ -157,68 +148,27 @@ export function buildLogic(env) {
     },
   };
 
-  // MOSFET cross-section
-  const subY = my + mh * 0.46;
-  const wellW = mw * 0.27;
-  const wellH = mh * 0.17;
-  const sX = mx + mw * 0.08;
-  const dX = mx + mw * 0.65;
-  const mosLayer = {
-    tint: TINT.base,
+  const lampLayer = {
+    tint: TINT.green,
+    mix: 3,
+    pulse: PULSE.blink,
+    phase: () => 0,
     draw(ctx) {
-      // substrate: deeper is darker
-      ctx.fillStyle = linear(ctx, 0, subY, 0, my + mh, [[0, 0.4], [1, 0.1]]);
-      ctx.fillRect(mx, subY, mw, mh - (subY - my));
-      ctx.strokeStyle = gray(0.55);
-      ctx.lineWidth = cellH * 0.9;
-      ctx.strokeRect(mx, subY, mw, mh - (subY - my));
-      // gate oxide and polysilicon gate
-      ctx.fillStyle = gray(0.98);
-      ctx.fillRect(mx + mw * 0.31, subY - mh * 0.045, mw * 0.38, mh * 0.045);
-      ctx.fillStyle = linear(ctx, 0, my + mh * 0.24, 0, subY, [[0, 0.95], [1, 0.6]]);
-      ctx.fillRect(mx + mw * 0.33, my + mh * 0.24, mw * 0.34, mh * 0.17);
-      // metal contacts and lines
-      ctx.fillStyle = gray(0.8);
-      ctx.fillRect(sX + wellW * 0.35, my + mh * 0.16, wellW * 0.3, subY - my - mh * 0.16);
-      ctx.fillRect(dX + wellW * 0.35, my + mh * 0.16, wellW * 0.3, subY - my - mh * 0.16);
-      ctx.fillRect(gateCx - mw * 0.04, my + mh * 0.06, mw * 0.08, mh * 0.18);
-      ctx.fillStyle = gray(0.7);
-      ctx.fillRect(mx, my + mh * 0.16, sX + wellW * 0.65 - mx, cellH * 1.2);
-      ctx.fillRect(dX + wellW * 0.35, my + mh * 0.16, mx + mw - dX - wellW * 0.35, cellH * 1.2);
-      // terminal letters
-      const px = Math.max(cellH * 4.4, mh * 0.13);
-      text(ctx, env, 'S', sX + wellW * 0.5, my + mh * 0.06, px, 1, 'center', 800, cellW);
-      text(ctx, env, 'D', dX + wellW * 0.5, my + mh * 0.06, px, 1, 'center', 800, cellW);
-      text(ctx, env, 'G', gateCx + mw * 0.08, my + mh * 0.12, px * 0.85, 0.9, 'left', 800, cellW);
-      text(ctx, env, 'P-SI', mx + mw * 0.04, my + mh * 0.9, Math.max(cellH * 2.4, mh * 0.07), 0.5, 'left', 700);
-    },
-  };
-  const wellLayer = {
-    tint: TINT.cyan,
-    mix: 2,
-    draw(ctx) {
-      for (const x of [sX, dX]) {
-        roundRect(ctx, x, subY - 1, wellW, wellH, wellH * 0.6);
-        ctx.fillStyle = linear(ctx, 0, subY, 0, subY + wellH, [[0, 0.85], [1, 0.5]]);
-        ctx.fill();
-      }
-      text(ctx, env, 'N+', sX + wellW * 0.5, subY + wellH * 0.5, Math.max(cellH * 2.2, wellH * 0.45), 0.25);
-      text(ctx, env, 'N+', dX + wellW * 0.5, subY + wellH * 0.5, Math.max(cellH * 2.2, wellH * 0.45), 0.25);
-    },
-  };
-  // the channel: electrons flowing from source to drain
-  const channelLayer = {
-    tint: TINT.base,
-    pulse: PULSE.signal,
-    phase: (x) => x * 2.5,
-    draw(ctx) {
-      ctx.fillStyle = gray(0.55);
-      ctx.fillRect(sX + wellW * 0.9, subY + cellH * 0.3, dX - sX - wellW * 0.8, cellH * 1.4);
+      const r = Math.max(cellH * 2.4, gh * 0.24);
+      ctx.beginPath();
+      ctx.arc(lamp[0], lamp[1], r, 0, Math.PI * 2);
+      ctx.fillStyle = gray(1);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(lamp[0], lamp[1], r * 1.8, 0, Math.PI * 2);
+      ctx.strokeStyle = gray(0.5);
+      ctx.lineWidth = lw * 0.8;
+      ctx.stroke();
     },
   };
 
   return {
-    layers: [wiresLayer, gatesLayer, mosLayer, wellLayer, channelLayer],
+    layers: [wiresLayer, gatesLayer, lampLayer],
     activity: 0.35,
     ambient: 0.15,
   };

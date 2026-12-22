@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="60" viewBox="0 0 420 60" role="img" aria-label="Open the live artwork">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#7fe3ff"/><stop offset=".45" stop-color="#a9b4ff"/><stop offset=".8" stop-color="#ffb59a"/><stop offset="1" stop-color="#ffc877"/></linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="417" height="57" rx="28.5" fill="#07090d" stroke="url(#g)" stroke-width="2.5"/>
+  <path d="M76 20.5v19l16-9.500z" fill="#7fe3ff"/>
+  <text x="110" y="36.500" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="18" font-weight="600" textLength="238" fill="#eef4fa">Open the live artwork</text>
+</svg>

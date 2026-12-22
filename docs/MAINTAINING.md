@@ -15,6 +15,7 @@ Useful URL parameters (for testing; visitors never need them):
 
 | Parameter | Effect |
 |---|---|
+| `?stage=chip` | open on a stage: `universe`, `lattice`, `wafer`, `transistor`, `logic`, `chip`, `network`, `streams`, `satellites`, `navigation`, `route`, `uav` |
 | `?t=40` | fast-forward the animation to 40 s |
 | `?speed=2` | run the clock faster (0.1–8) |
 | `?density=low\|medium\|high` | particle density preset |
@@ -22,9 +23,11 @@ Useful URL parameters (for testing; visitors never need them):
 | `?renderer=2d` | force the Canvas 2D renderer instead of WebGL2 |
 | `?hdg=20` | heading of the compass and the UAV, in degrees |
 | `?ui=0` | hide the title, stage label and controls (for captures) |
+| `?ui=title` | keep only the title (for captures) |
 | `?manual=1` | do not animate; drive frames from the console with `__fsts.advance(seconds)` |
 
-Keys in the page: Space pause, R restart, C colour/mono, D density, F fullscreen.
+Keys in the page: Space pause, ← → previous/next stage, R restart, C colour/mono, D density,
+F fullscreen. The segments under the stage label also jump to a stage.
 
 ## Deploy
 
@@ -45,9 +48,15 @@ All asset paths are relative, so the site works under the `/MohammadSyouf/` sub-
 | Timing, order of stages, transition style | `config/animation-settings.js` → `timeline` |
 | Particle count, density presets | `config/animation-settings.js` → `particles`, `density` |
 | Colours, trail length, glyph size | `config/animation-settings.js` → `palette`, `render`, `grid` |
+| Light of each stage: tint gradient, glow, horizon | `config/animation-settings.js` → `timeline[].grade` |
+| Bloom strength | `config/animation-settings.js` → `render.bloom` |
 | Heading shown by compass and UAV | `config/animation-settings.js` → `navigation.heading` |
-| Logic gates and transistor | `src/shapes/logic.js` |
+| Crystal and wafer | `src/shapes/crystal.js` |
+| Transistor | `src/shapes/transistor.js` |
+| Logic gates | `src/shapes/logic.js` |
 | Microprocessor | `src/shapes/silicon.js` |
+| Neural network | `src/shapes/network.js` |
+| Satellites and flight plan | `src/shapes/positioning.js` |
 | UAV | `src/shapes/uav.js` |
 | Streams, compass, flight instruments | `src/navigation-geometry.js` |
 | The binary field (stage 1) | `src/universe-field.js` |
@@ -61,11 +70,12 @@ character cell, and turns each cell's grey level into a probability of holding a
 its brightness (ordered dithering). The guides are never displayed; the picture exists only as
 binary characters. Layers combine by maximum, so to make a region darker inside a layer, paint it
 dark in that same layer (see the die cavity in `silicon.js`). Each layer may set a `tint`
-(`TINT.cyan`, `.blue`, `.green`, `.amber`) and a `pulse` (`PULSE.signal`, `.outward`, `.sweep`,
+(`TINT.cyan`, `.blue`, `.green`, `.amber`, `.rose`) and a `pulse` (`PULSE.signal`, `.outward`, `.sweep`,
 `.blink`).
 
 To add a state: write a builder, register it in `src/shapes/index.js`, and add a step to
-`timeline` in the settings.
+`timeline` in the settings, with its `grade`. For the README, add its name to `cards` in
+`tools/capture.mjs`.
 
 ### The engine, briefly
 
@@ -77,14 +87,20 @@ To add a state: write a builder, register it in `src/shapes/index.js`, and add a
 - `src/animation-timeline.js` runs the cycle; the last state morphs into the first like any
   other, so the loop has no reset.
 - `src/binary-renderer.js` draws all glyphs from a pre-rendered atlas: WebGL2, one instanced draw
-  call per frame (about 3 ms per frame for 13,000 particles on a desktop), with a Canvas 2D
-  fallback.
+  call per frame into an off-screen buffer, then a few small blur passes and a final pass that
+  adds the bloom, the stage's glow and horizon, and a vignette. Without WebGL2 a Canvas 2D
+  fallback draws the glyphs alone, with the accents but no stage light.
 - `src/performance-manager.js` sizes the particle count to the screen and device, and steps
   down resolution and then particle count if frames run slow.
 
-## The README preview
+## The README pictures
 
-`assets/preview.webp` is a recorded time-lapse of one cycle, shown in the profile README as a
-preview only. It is not used by the live site. Re-record it after visual changes, for example by
-loading `?manual=1&ui=0` at 960×540 and saving frames of `__fsts.advance(0.36)` into an animated
-WebP.
+`assets/preview.webp` (a time-lapse of one cycle), `assets/stages/*.webp` (the cards) and
+`assets/og.png` (the link card) are recorded from the artwork itself. Only `og.png` is deployed.
+Re-record them after visual changes, with the site being served on port 8000; this needs
+Playwright with Chromium, and ffmpeg:
+
+```sh
+node tools/capture.mjs              # everything
+node tools/capture.mjs stages og    # only some
+```
