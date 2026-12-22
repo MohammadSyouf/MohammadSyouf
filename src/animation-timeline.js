@@ -17,6 +17,12 @@ export class AnimationTimeline {
     this.entered = 0;
   }
 
+  // Makes step `index` the next to start, at time t.
+  jump(index, t) {
+    this.index = index - 1;
+    this.next = t;
+  }
+
   get step() {
     return this.steps[Math.max(0, this.index)];
   }

@@ -7,9 +7,9 @@
 // nose dome, wings darkening towards the tips and trailing edges, bright leading edges,
 // dark control-surface lines. Only the dithered binary characters will show it.
 
-import { TINT } from '../shape-generator.js';
+import { TINT, PULSE } from '../shape-generator.js';
 import { flightInstruments } from '../navigation-geometry.js';
-import { gray, linear, radial, shade } from './draw-kit.js';
+import { gray, linear, polar, radial, shade } from './draw-kit.js';
 
 const RAD = Math.PI / 180;
 const FW = 0.088; // fuselage half-width
@@ -73,8 +73,8 @@ export function buildUav(env, nav) {
     minY = Math.min(minY, Y);
     maxY = Math.max(maxY, Y);
   }
-  const s = Math.min((W * 0.78) / (maxX - minX), (H * 0.78) / (maxY - minY), minDim * 0.5);
-  const C = [W / 2 - ((minX + maxX) / 2) * s, H / 2 - ((minY + maxY) / 2) * s + H * 0.01];
+  const s = Math.min((W * 0.78) / (maxX - minX), (H * 0.78) / (maxY - minY), minDim * 0.435);
+  const C = [W / 2 - ((minX + maxX) / 2) * s, H / 2 - ((minY + maxY) / 2) * s + H * 0.035];
   const u = 1 / s; // one CSS pixel in UAV units
 
   const body = {
@@ -89,11 +89,11 @@ export function buildUav(env, nav) {
         ctx.scale(side, 1);
         // wing
         wing(ctx);
-        ctx.fillStyle = linear(ctx, 0, 0, SPAN, 0, [[0, 0.66], [0.6, 0.48], [1, 0.32]]);
+        ctx.fillStyle = linear(ctx, 0, 0, SPAN, 0, [[0, 0.92], [0.5, 0.72], [1, 0.56]]);
         ctx.fill();
         ctx.save();
         ctx.clip();
-        ctx.fillStyle = linear(ctx, 0, -0.13, 0, 0.12, [[0, shade(0)], [1, shade(0.38)]]);
+        ctx.fillStyle = linear(ctx, 0, -0.13, 0, 0.12, [[0, shade(0)], [0.45, shade(0.15)], [1, shade(0.55)]]);
         ctx.fillRect(0, -0.2, SPAN + 0.1, 0.4);
         // flap and aileron lines
         ctx.strokeStyle = shade(0.8);
@@ -109,8 +109,8 @@ export function buildUav(env, nav) {
         ctx.lineWidth = cellH * 0.9 * u;
         ctx.stroke();
         // leading edge
-        ctx.strokeStyle = gray(0.85);
-        ctx.lineWidth = cellH * 1.1 * u;
+        ctx.strokeStyle = gray(1);
+        ctx.lineWidth = cellH * 1.3 * u;
         ctx.beginPath();
         ctx.moveTo(FW, -0.125);
         ctx.lineTo(SPAN - 0.04, -0.048);
@@ -129,10 +129,10 @@ export function buildUav(env, nav) {
       ctx.strokeStyle = shade(1);
       ctx.lineWidth = cellW * 2.2 * u;
       ctx.stroke();
-      ctx.fillStyle = linear(ctx, -FW, 0, FW, 0, [[0, 0.5], [0.32, 0.92], [0.5, 1], [0.68, 0.86], [1, 0.45]]);
+      ctx.fillStyle = linear(ctx, -FW, 0, FW, 0, [[0, 0.26], [0.26, 0.6], [0.42, 1], [0.56, 0.9], [0.8, 0.46], [1, 0.22]]);
       ctx.fill();
-      ctx.strokeStyle = gray(0.82);
-      ctx.lineWidth = cellH * 0.9 * u;
+      ctx.strokeStyle = gray(0.6);
+      ctx.lineWidth = cellH * 0.8 * u;
       ctx.stroke();
       // satcom dome: the brightest point, set off by a dark ring
       ctx.beginPath();
@@ -145,8 +145,6 @@ export function buildUav(env, nav) {
       // engine intake and exhaust on the spine
       ctx.fillStyle = shade(0.6);
       ctx.fillRect(-FW * 0.45, 0.2, FW * 0.9, 0.05);
-      ctx.fillStyle = gray(1);
-      ctx.fillRect(-0.012, -0.5, 0.024, 0.66);
       // pusher propeller: a bright blade disc across the tail, with its spinner
       ctx.strokeStyle = gray(0.95);
       ctx.lineWidth = cellH * 1.3 * u;
@@ -161,10 +159,27 @@ export function buildUav(env, nav) {
     },
   };
 
+  // Navigation lights, as on a real aircraft: red on the port wing tip, green on the
+  // starboard one. They breathe slowly.
+  const light = (side, tint) => ({
+    tint,
+    mix: 3,
+    group: 1,
+    pulse: PULSE.blink,
+    phase: () => 0,
+    draw(ctx) {
+      const [x, y] = polar(C[0], C[1], SPAN * s * 0.985, hdg + 90 * side);
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(cellH * 1.7, s * 0.04), 0, Math.PI * 2);
+      ctx.fillStyle = gray(1);
+      ctx.fill();
+    },
+  });
+
   const inst = flightInstruments(env, nav, C, s);
 
   return {
-    layers: [...inst.layers, body],
+    layers: [...inst.layers, body, light(-1, TINT.rose), light(1, TINT.green)],
     flows: inst.flows,
     flowShare: 0.1,
     activity: 0.06,

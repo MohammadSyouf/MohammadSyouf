@@ -3,7 +3,7 @@
 // and the restrained instrumentation that surrounds the UAV.
 
 import { TINT, PULSE, Path, cubic } from './shape-generator.js';
-import { gray, diamond, line, polar, text } from './shapes/draw-kit.js';
+import { gray, diamond, line, polar, radial, text } from './shapes/draw-kit.js';
 
 const RAD = Math.PI / 180;
 
@@ -32,14 +32,14 @@ export function buildStreams(env) {
     const centre = 1 - Math.abs(k - (K - 1) / 2) / ((K - 1) / 2);
     flows.push({
       path: new Path(pts, { fade: false }),
-      lanes: 2 + Math.round(centre * 3),
+      lanes: 3 + Math.round(centre * 3),
       fill: 0.82,
       speed: cellW * (14 + 10 * centre + (k % 3) * 4),
-      base: 0.55 + 0.4 * centre,
+      base: 0.66 + 0.34 * centre,
       profile: 0.35,
       dash: { period: cellW * (22 + (k % 4) * 9), duty: 0.62, low: 0.35, offset: k * 0.37 },
       tint: k % 4 === 1 ? TINT.cyan : k % 4 === 3 ? TINT.blue : TINT.base,
-      mix: 1,
+      mix: 2,
     });
   }
   return { flows, flowShare: 0.8, activity: 0.7, ambient: 0.12 };
@@ -114,10 +114,13 @@ export function buildNavigation(env, nav) {
     pulse: PULSE.sweep,
     phase: sweepPhase,
     draw(ctx) {
-      ctx.strokeStyle = gray(0.85);
-      ctx.lineWidth = cellH * 1.25;
+      // the card: faint at the centre, lighter towards the bezel
       ctx.beginPath();
       ctx.arc(cx, cy, Rc, 0, Math.PI * 2);
+      ctx.fillStyle = radial(ctx, cx, cy, 0, cx, cy, Rc, [[0, 0.05], [0.6, 0.1], [0.84, 0.17], [0.87, 0.34], [1, 0.42]]);
+      ctx.fill();
+      ctx.strokeStyle = gray(0.98);
+      ctx.lineWidth = cellH * 1.7;
       ctx.stroke();
       ctx.strokeStyle = gray(0.5);
       ctx.lineWidth = cellH * 0.9;
@@ -132,26 +135,44 @@ export function buildNavigation(env, nav) {
         ctx.lineWidth = major ? cellW * 1.6 : cellW * 1.1;
         line(ctx, x0, y0, x1, y1);
       }
-      // range rings
-      ctx.strokeStyle = gray(0.42);
+      // range ring
+      ctx.strokeStyle = gray(0.5);
       ctx.lineWidth = cellH * 0.9;
       dashed(ctx, cellW, 3, 3);
-      for (const r of [0.33, 0.58]) {
+      for (const r of [0.55]) {
         ctx.beginPath();
         ctx.arc(cx, cy, Rc * r, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.setLineDash([]);
-      // centre cross
-      ctx.strokeStyle = gray(0.75);
-      ctx.lineWidth = cellH;
-      line(ctx, cx - Rc * 0.06, cy, cx + Rc * 0.06, cy);
-      line(ctx, cx, cy - Rc * 0.06, cx, cy + Rc * 0.06);
+    },
+  };
+
+  // drawn without the radar sweep, so the centre stays lit
+  const roseLayer = {
+    tint: TINT.base,
+    draw(ctx) {
+      // the rose: eight points, each with a lit and a shaded facet
+      for (const [first, len, lit, dark] of [[45, 0.36, 0.7, 0.3], [0, 0.54, 1, 0.42]]) {
+        for (let a = first; a < 360 + first; a += 90) {
+          const tip = polar(cx, cy, Rc * len, a);
+          for (const [side, v] of [[-45, lit], [45, dark]]) {
+            const w = polar(cx, cy, Rc * 0.17, a + side);
+            ctx.fillStyle = gray(v);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.lineTo(w[0], w[1]);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
       // cardinal letters E S W
-      const px = Math.max(cellH * 4.2, Rc * 0.16);
+      const px = Math.max(cellH * 9.5, Rc * 0.23);
       for (const [l, a] of [['E', 90], ['S', 180], ['W', 270]]) {
         const [x, y] = polar(cx, cy, Rc * 0.7, a);
-        text(ctx, env, l, x, y, px, 0.95, 'center', 800, cellW * 1.2);
+        text(ctx, env, l, x, y, px, 1, 'center', 700);
       }
     },
   };
@@ -178,9 +199,9 @@ export function buildNavigation(env, nav) {
     mix: 3,
     draw(ctx) {
       // N marker, heading needle, heading bug, bearing arc and readout
-      const px = Math.max(cellH * 4.2, Rc * 0.16);
+      const px = Math.max(cellH * 9.5, Rc * 0.23);
       const [nx, ny] = polar(cx, cy, Rc * 0.7, 0);
-      text(ctx, env, 'N', nx, ny, px, 1, 'center', 800, cellW * 1.2);
+      text(ctx, env, 'N', nx, ny, px, 1, 'center', 700);
       const [hx, hy] = polar(cx, cy, Rc * 0.78, hdg);
       ctx.strokeStyle = gray(0.95);
       ctx.lineWidth = cellH * 1.3;
@@ -209,17 +230,17 @@ export function buildNavigation(env, nav) {
       ctx.arc(cx, cy, Rc * 0.45, -Math.PI / 2, (hdg - 90) * RAD);
       ctx.stroke();
       // readout beside the compass (landscape) or under it (portrait)
-      const rpx = Math.max(cellH * 6.5, minDim * 0.07);
-      const label = nav.readout ?? `HDG ${String(Math.round(hdg)).padStart(3, '0')}`;
-      const width = label.length * rpx * 0.62;
+      const lines = nav.readout ? [nav.readout] : ['HDG', String(Math.round(hdg)).padStart(3, '0')];
+      const chars = Math.max(...lines.map((l) => l.length));
+      // beside the compass, on the side away from the flight path out
+      const right = dir[0] < 0;
+      const x = right ? cx + Rc * 1.2 : cx - Rc * 1.2;
+      const free = (right ? W - x : x) - cellW * 6;
+      const rpx = Math.min(Math.max(cellH * 11, minDim * 0.11), portrait ? Infinity : free / (chars * 0.62));
       if (!portrait) {
-        // beside the compass, on the side away from the flight path out
-        const right = dir[0] < 0;
-        const x = right ? cx + Rc * 1.18 : cx - Rc * 1.18;
-        if (right ? x + width < W - cellW * 2 : x - width > cellW * 2)
-          text(ctx, env, label, x, cy + Rc * 0.45, rpx, 1, right ? 'left' : 'right', 700, cellW * 0.5);
+        lines.forEach((l, k) => text(ctx, env, l, x, cy + Rc * 0.3 + k * rpx * 0.95, rpx, k ? 1 : 0.8, right ? 'left' : 'right', 700));
       } else if (cy + Rc * 1.3 + rpx < H) {
-        text(ctx, env, label, cx, cy + Rc * 1.3, rpx, 1, 'center', 700, cellW * 0.5);
+        text(ctx, env, lines.join(' '), cx, cy + Rc * 1.3, rpx, 1, 'center', 700);
       }
     },
   };
@@ -257,7 +278,7 @@ export function buildNavigation(env, nav) {
   ];
 
   return {
-    layers: [graticuleLayer(env, 0.26, -10), pathUnder, compassLayer, waypointLayer, amberLayer],
+    layers: [graticuleLayer(env, 0.26, -10), pathUnder, compassLayer, roseLayer, waypointLayer, amberLayer],
     flows,
     flowShare: 0.15,
     activity: 0.15,
@@ -300,7 +321,7 @@ export function flightInstruments(env, nav, C, s) {
     tint: TINT.base,
     draw(ctx) {
       // range ring
-      ctx.strokeStyle = gray(0.2);
+      ctx.strokeStyle = gray(0.3);
       ctx.lineWidth = cellH * 0.85;
       ctx.setLineDash([cellW * 2, cellW * 4]);
       ctx.beginPath();
@@ -308,8 +329,8 @@ export function flightInstruments(env, nav, C, s) {
       ctx.stroke();
       ctx.setLineDash([]);
       // heading arc with ticks
-      ctx.strokeStyle = gray(0.5);
-      ctx.lineWidth = cellH * 0.95;
+      ctx.strokeStyle = gray(0.75);
+      ctx.lineWidth = cellH * 1.1;
       ctx.beginPath();
       ctx.arc(C[0], C[1], Ra, (hdg - 22 - 90) * RAD, (hdg + 22 - 90) * RAD);
       ctx.stroke();
@@ -317,7 +338,7 @@ export function flightInstruments(env, nav, C, s) {
         const major = a % 10 === 0;
         const [x0, y0] = polar(C[0], C[1], Ra, hdg + a);
         const [x1, y1] = polar(C[0], C[1], Ra + (major ? cellH * 2.4 : cellH * 1.3), hdg + a);
-        ctx.strokeStyle = gray(major ? 0.62 : 0.45);
+        ctx.strokeStyle = gray(major ? 0.9 : 0.65);
         ctx.lineWidth = cellW * 1.2;
         line(ctx, x0, y0, x1, y1);
       }
@@ -352,11 +373,11 @@ export function flightInstruments(env, nav, C, s) {
       ctx.lineTo(b2x, b2y);
       ctx.closePath();
       ctx.fill();
-      const px = Math.max(cellH * 4, minDim * 0.045);
-      for (const off of [0, -14, 14, 28]) {
+      const px = Math.max(cellH * 9, minDim * 0.08);
+      for (const off of [0, 32, -32, 40]) {
         const [tx, ty] = polar(C[0], C[1], Ra + cellH * 2.6 + px * 0.9, hdg + off);
         if (inside([tx, ty], px * 1.8)) {
-          text(ctx, env, label, tx, ty, px, 0.9, 'center', 800, cellW * 0.8);
+          text(ctx, env, label, tx, ty, px, 1, 'center', 700);
           break;
         }
       }
@@ -390,9 +411,23 @@ export function flightInstruments(env, nav, C, s) {
       base: 0.62,
       dash: { period: cellW * 9, duty: 0.6, low: 0.1 },
       tint: TINT.cyan,
-      mix: 2,
+      mix: 3,
     },
   ];
+  // two thin vapour trails from the wing tips
+  for (const side of [-1, 1]) {
+    const tip = [C[0] - perp[0] * side * s * 1.57, C[1] - perp[1] * side * s * 1.57];
+    const len = s * 1.5;
+    const end = [tip[0] - dir[0] * len, tip[1] - dir[1] * len];
+    flows.push({
+      path: new Path([tip[0], tip[1], end[0], end[1]], { fade: true }),
+      lanes: 1,
+      fill: 0.8,
+      speed: cellW * 20,
+      base: 0.4,
+      dash: { period: cellW * 14, duty: 0.7, low: 0.3 },
+    });
+  }
 
   return { layers: [graticuleLayer(env, 0.13, -10), instLayer, amberLayer, wpLayer], flows };
 }

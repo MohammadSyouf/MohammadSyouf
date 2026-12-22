@@ -1,9 +1,19 @@
 :root {
   --bg: #030405;
-  --ink: #dfe5ea;
-  --dim: #7d878f;
+  --ink: #eef4fa;
+  --dim: #a3b0bd;
+  --edge: rgba(200, 220, 240, 0.2);
+  --target: 28px;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
-  --pad: clamp(14px, 2.6vw, 34px);
+  --pad: clamp(16px, 2.8vw, 40px);
+  --pad-l: max(var(--pad), env(safe-area-inset-left, 0px));
+  --pad-r: max(var(--pad), env(safe-area-inset-right, 0px));
+  --pad-t: max(var(--pad), env(safe-area-inset-top, 0px));
+  --pad-b: max(var(--pad), env(safe-area-inset-bottom, 0px));
+}
+
+@media (pointer: coarse) {
+  :root { --target: 44px; }
 }
 
 * { box-sizing: border-box; }
@@ -27,46 +37,96 @@ canvas#art {
   touch-action: none;
 }
 
+/* The title sits on a soft shadow so the characters behind it never compete with it. */
 .title {
   position: fixed;
-  top: var(--pad);
-  left: var(--pad);
+  top: 0;
+  left: 0;
+  padding: var(--pad-t) clamp(80px, 20vw, 340px) clamp(60px, 13vh, 150px) var(--pad-l);
   pointer-events: none;
-  text-shadow: 0 0 12px var(--bg), 0 0 4px var(--bg);
+  background: radial-gradient(ellipse farthest-side at 0 0, rgba(3, 4, 5, 0.92) 0%, rgba(3, 4, 5, 0.78) 50%, transparent 100%);
 }
 
 .title h1 {
   margin: 0;
-  font-size: clamp(12px, 1.15vw, 16px);
-  font-weight: 600;
-  letter-spacing: 0.34em;
+  font-size: clamp(1.05rem, 0.72rem + 1.25vw, 2rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.16em;
+  text-wrap: balance;
+  color: #cfe6ff;
+  background: linear-gradient(95deg, #7fe3ff 0%, #a9b4ff 45%, #ffb59a 80%, #ffc877 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .title p {
-  margin: 0.7em 0 0;
-  font-size: clamp(10px, 0.82vw, 12px);
-  letter-spacing: 0.18em;
+  margin: 0.65em 0 0;
+  font-size: clamp(0.72rem, 0.64rem + 0.28vw, 0.95rem);
+  line-height: 1.5;
+  letter-spacing: 0.06em;
   color: var(--dim);
 }
 
-.stage {
+.progress {
   position: fixed;
-  left: var(--pad);
-  bottom: var(--pad);
-  font-size: clamp(9px, 0.72vw, 11px);
-  letter-spacing: 0.24em;
-  color: var(--dim);
+  left: var(--pad-l);
+  bottom: calc(var(--pad-b) - 8px);
+  width: min(420px, calc(100vw - var(--pad-l) - var(--pad-r)));
+}
+
+.stage {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  color: var(--ink);
   pointer-events: none;
-  text-shadow: 0 0 10px var(--bg);
+  text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg);
+}
+
+.steps { display: flex; }
+
+/* A thin line to look at, a taller strip to press. */
+.steps button {
+  position: relative;
+  flex: 1;
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.steps button::before,
+.steps i {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) 2px auto;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.steps button::before {
+  background: rgba(200, 220, 240, 0.24);
+  transition: background-color 0.2s;
+}
+
+.steps button:hover::before { background: rgba(200, 220, 240, 0.6); }
+
+.steps i {
+  background: linear-gradient(90deg, #7fe3ff, #a9b4ff);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 
 .controls {
   position: fixed;
-  right: var(--pad);
-  bottom: calc(var(--pad) - 6px);
+  right: var(--pad-r);
+  bottom: var(--pad-b);
   display: flex;
-  gap: 4px;
-  opacity: 0;
+  gap: 6px;
+  opacity: 0.7;
   transition: opacity 0.6s ease;
 }
 
@@ -76,43 +136,63 @@ body.awake .controls,
 }
 
 @media (hover: none) {
-  .controls { opacity: 0.55; }
+  .controls { opacity: 0.8; }
 }
 
 .controls button {
+  min-height: var(--target);
+  padding: 0.5em 1em;
   font: inherit;
-  font-size: clamp(9px, 0.7vw, 11px);
-  letter-spacing: 0.18em;
-  color: var(--dim);
-  background: rgba(3, 4, 5, 0.7);
-  border: 1px solid rgba(223, 229, 234, 0.14);
-  padding: 7px 10px;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  background: rgba(6, 9, 14, 0.88);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
+  transition: background-color 0.2s, border-color 0.2s;
 }
 
-.controls button:hover,
-.controls button:focus-visible {
-  color: var(--ink);
-  border-color: rgba(223, 229, 234, 0.45);
-  outline: none;
+.controls button:hover {
+  background: rgba(40, 60, 86, 0.8);
+  border-color: rgba(200, 220, 240, 0.5);
+}
+
+.controls button:focus-visible,
+.steps button:focus-visible {
+  outline: 2px solid #7fe3ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1020px) {
+  .progress { bottom: calc(var(--pad-b) + var(--target) + 8px); }
+  .controls { right: auto; left: var(--pad-l); flex-wrap: wrap; }
 }
 
 @media (max-width: 640px) {
-  .controls { flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
-  .controls button { padding: 8px 9px; }
-  .stage { max-width: 40vw; }
+  .title { padding-right: 40px; }
+  .controls { left: var(--pad-l); right: var(--pad-r); gap: 4px; }
+  .controls button { flex: 1 1 auto; padding: 0.5em 0.6em; font-size: 0.66rem; }
+  .controls button[data-key="fullscreen"] { display: none; }
 }
 
 body.no-ui .title,
-body.no-ui .stage,
-body.no-ui .controls { display: none; }
+body.no-ui .progress,
+body.no-ui .controls,
+body.title-only .progress,
+body.title-only .controls { display: none; }
 
 .noscript {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
-  letter-spacing: 0.2em;
-  font-size: 12px;
+  padding: var(--pad);
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* the controls wrap onto a second row here */
+@media (max-width: 380px) {
+  .progress { bottom: calc(var(--pad-b) + var(--target) * 2 + 12px); }
 }

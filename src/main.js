@@ -23,6 +23,7 @@ const timeScale = clamp(Number(params.get('speed')) || (reducedMotion ? 0.7 : 1)
 const canvas = document.getElementById('art');
 const stageEl = document.getElementById('stage');
 const controlsEl = document.getElementById('controls');
+const stepsEl = document.getElementById('steps');
 
 const rng = mulberry32(seed);
 const noise = new ValueNoise(mulberry32(seed ^ 0x9e3779b9));
@@ -93,7 +94,7 @@ function rebuild() {
 }
 
 function setLabel(st, isReturn) {
-  const label = isReturn && st.returnName ? `${st.returnLabel} — ${st.returnName}` : `${st.label} — ${st.name}`;
+  const label = isReturn && st.returnName ? `${st.label} — ${st.returnName}` : `${st.label} — ${st.name}`;
   if (stageEl.textContent !== label) stageEl.textContent = label;
 }
 
@@ -113,9 +114,24 @@ function reflow() {
   morph.morph(built(timeline.step.state), settings.reflow, simT, count);
 }
 
+// The light of the current stage, eased from one stage to the next. Colours are 0..1;
+// in mono mode the tint is neutral and the glow loses its hue.
+const look = { a: new Float32Array(3), b: new Float32Array(3), glow: new Float32Array(3), horizon: new Float32Array(3) };
+
+function updateLook(ease) {
+  const grade = timeline.step.grade;
+  for (const key in look) {
+    const c = grade[key];
+    const tint = key === 'a' || key === 'b';
+    const grey = tint ? 255 : (c[0] + c[1] + c[2]) / 4;
+    for (let k = 0; k < 3; k++) look[key][k] += ((colorOn ? c[k] : grey) / 255 - look[key][k]) * ease;
+  }
+}
+
 function step(dt) {
   simT += dt;
   timeline.tick(simT, onEnter);
+  updateLook(1 - Math.exp(-dt * settings.render.gradeSpeed));
   if (pendingReturnLabel && !timeline.phase(simT).arriving) {
     setLabel(pendingReturnLabel, false);
     pendingReturnLabel = null;
@@ -134,6 +150,7 @@ function frame(now) {
   const dt = Math.min(settings.motion.maxDt, wall / 1000) * timeScale;
   step(dt);
   renderer.draw(engine, settings.render.trail);
+  updateSteps();
   if (wall > 0 && wall < 250) fpsEma += (1000 / wall - fpsEma) * 0.05;
   const q = perf.sample(wall, wall / 1000);
   if (q === 'dpr') renderer.configure(env, perf.dpr());
@@ -177,6 +194,41 @@ function restart() {
   timeline.tick(simT, onEnter);
 }
 
+function goTo(index) {
+  timeline.jump(index, simT);
+  timeline.tick(simT, onEnter);
+  updateSteps();
+}
+
+// One segment per stage: shows where the cycle is, and jumps to a stage when pressed.
+const segments = [];
+function setupSteps() {
+  settings.timeline.forEach((st, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.title = st.name;
+    b.setAttribute('aria-label', `Go to ${st.name}`);
+    b.appendChild(document.createElement('i'));
+    b.addEventListener('click', () => goTo(i));
+    stepsEl.appendChild(b);
+    segments.push(b);
+  });
+}
+
+let litStep = -1;
+function updateSteps() {
+  const at = Math.max(0, timeline.index);
+  if (at !== litStep) {
+    litStep = at;
+    segments.forEach((b, i) => {
+      b.firstChild.style.transform = i < at ? 'scaleX(1)' : 'scaleX(0)';
+      if (i === at) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
+    });
+  }
+  segments[at].firstChild.style.transform = `scaleX(${timeline.phase(simT).progress.toFixed(3)})`;
+}
+
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen?.();
   else document.documentElement.requestFullscreen?.().catch(() => {});
@@ -187,6 +239,7 @@ function setupControls() {
     const b = document.createElement('button');
     b.type = 'button';
     b.title = title;
+    b.dataset.key = key;
     b.addEventListener('click', fn);
     controlsEl.appendChild(b);
     buttons[key] = b;
@@ -210,6 +263,8 @@ function setupControls() {
       e.preventDefault();
       paused ? play() : pause();
     } else if (e.key === 'r' || e.key === 'R') restart();
+    else if (e.key === 'ArrowRight') goTo((timeline.index + 1) % settings.timeline.length);
+    else if (e.key === 'ArrowLeft') goTo((timeline.index + settings.timeline.length - 1) % settings.timeline.length);
     else if (e.key === 'c' || e.key === 'C') buttons.color.click();
     else if (e.key === 'd' || e.key === 'D') cycleDensity();
     else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
@@ -249,13 +304,21 @@ function setupControls() {
 // ------------------------------------------------------------------------------- start
 function init() {
   if (params.get('ui') === '0') document.body.classList.add('no-ui');
+  if (params.get('ui') === 'title') document.body.classList.add('title-only');
+  renderer.look = look;
   rebuild();
   setupControls();
+  setupSteps();
+  // ?stage=NAME opens the artwork on that stage
+  const first = settings.timeline.findIndex((st) => st.state === params.get('stage'));
+  if (first > 0) timeline.jump(first, 0);
   timeline.tick(0, onEnter);
+  updateLook(1);
   // Optional fast-forward (?t=SECONDS), used for testing and stills.
   const tJump = Number(params.get('t')) || 0;
   while (simT < tJump) step(Math.min(1 / 30, tJump - simT));
   renderer.draw(engine, 1);
+  updateSteps();
   if (!manual) {
     last = performance.now();
     rafId = requestAnimationFrame(frame);
@@ -332,6 +395,7 @@ window.__fsts = {
       step(1 / fps);
       renderer.draw(engine, settings.render.trail);
     }
+    updateSteps();
   },
 };
 

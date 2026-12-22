@@ -120,8 +120,11 @@ export class UniverseField {
     const dy = (ny - this.cy) * 1.25;
     const r = Math.sqrt(dx * dx + dy * dy);
     const wave = 0.5 + 0.5 * Math.cos(r * 15 - t * 0.55 + n * 5);
-    const v = 0.58 * n + 0.52 * wave * n;
-    const I = smoothstep(0.14, 0.66, v);
+    // folded noise makes long bright ribbons, like light on silk
+    const w = this.noise.n2(nx * 1.3 - t * 0.03 + n * 1.6, ny * 2.2 + t * 0.018 + n * 1.2);
+    const ridge = 1 - Math.abs(2 * w - 1);
+    const v = 0.3 * n + 0.24 * wave * n + 0.7 * ridge * ridge;
+    const I = smoothstep(0.2, 0.86, v);
     let fade = 1;
     if (x < this.fadeIn) fade = smoothstep(-this.fadeIn * 0.5, this.fadeIn, x);
     else if (x > this.W - this.fadeIn) fade = smoothstep(this.W + this.fadeIn * 0.5, this.W - this.fadeIn, x);
